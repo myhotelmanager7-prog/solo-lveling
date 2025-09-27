@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+  <meta charset="UTF-8">
+  <title>نظام سون جين وو</title>
+  <!-- ربط ملف CSS -->
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- نافذة الرسائل -->
+  <div id="system-message" class="system-message"></div>
+
+ 
+  <!-- باقي الكروت والمحتوى -->
+  <div class="box">
+    <span style="--i:1">
+      <div class="card">
+        <h2>🧍 اللاعب</h2>
+        <p>المستوى: 1</p>
+        <p>الاسم: لؤي شادي</p>
+        <p>الرتبة: غير محدد</p>
+      </div>
+    </span>
+    <span style="--i:2">
+      <div class="card">
+        <h2>📜 المهام اليومية</h2>
+        <p>سيتم إدراج المهام لاحقًا فورما يجهز برنامج تدريبك</p>
+        <p>سيتواصل معك النظام أينما كنت</p>
+        <p>تذكر: تهرّبك خيانة لنفسك وليس لأحد</p>
+      </div>
+    </span>
+    <span style="--i:3">
+      <div class="card">
+        <h2>⚔️ المهام الجانبية</h2>
+        <p>فارغ</p>
+      </div>
+    </span>
+    <span style="--i:4">
+      <div class="card">
+        <h2>🛒 المتجر</h2>
+        <p>فارغ</p>
+      </div>
+    </span>
+    <span style="--i:5">
+      <div class="card">
+        <h2>💰 المحفظة</h2>
+        <p>فارغ</p>
+      </div>
+    </span>
+  </div>
+
+  <!-- سكربت -->
+  <script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const box = document.querySelector('.box');
+    const spans = Array.from(box.querySelectorAll('span'));
+    const cards = spans.map(s => s.querySelector('.card'));
+
+    let total = spans.length;
+    let rotateY = 0;
+    let isDragging = false;
+    let startX = 0;
+    let moved = false;
+    let autoRotate = true;
+    const autoSpeed = 18; // درجة في الثانية
+
+    // توزيع البطاقات
+    function layout() {
+      total = spans.length;
+      const angle = 360 / total;
+      const radius = 400;
+      spans.forEach((s, i) => {
+        const a = i * angle;
+        s.style.transform = `rotateY(${a}deg) translateZ(${radius}px)`;
+        s.dataset.angle = a;
+      });
+    }
+    layout();
+
+    // دوران تلقائي
+    let lastTime = null;
+    function raf(now) {
+      if (!lastTime) lastTime = now;
+      const dt = (now - lastTime) / 1000;
+      lastTime = now;
+
+      if (autoRotate && !isDragging) {
+        rotateY += autoSpeed * dt;
+        box.style.transform = `rotateY(${rotateY}deg)`;
+      }
+      requestAnimationFrame(raf);
+    }
+    requestAnimationFrame(raf);
+
+    // السحب
+    box.addEventListener('mousedown', (e) => {
+      isDragging = true;
+      moved = false;
+      startX = e.clientX;
+      autoRotate = false;
+    });
+    document.addEventListener('mousemove', (e) => {
+      if (!isDragging) return;
+      const delta = e.clientX - startX;
+      if (Math.abs(delta) > 3) moved = true;
+      rotateY += delta * 0.4;
+      box.style.transform = `rotateY(${rotateY}deg)`;
+      startX = e.clientX;
+    });
+    document.addEventListener('mouseup', () => {
+      if (isDragging) {
+        isDragging = false;
+        if (!document.querySelector('.card.active')) autoRotate = true;
+      }
+    });
+
+    // اختيار بطاقة
+    cards.forEach((card) => {
+      card.addEventListener('click', (e) => {
+        if (moved) { moved = false; return; }
+        e.stopPropagation();
+        document.querySelectorAll('.card').forEach(c => c.classList.remove('active'));
+        card.classList.add('active');
+        autoRotate = false;
+      });
+    });
+
+    // ضغط خارج البطاقات
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('.card')) {
+        document.querySelectorAll('.card').forEach(c => c.classList.remove('active'));
+        autoRotate = true;
+      }
+    });
+
+    // --- نافذة الرسائل ---
+    const sysBox = document.getElementById("system-message");
+    const messages = [
+      "[✔] تم اختيارك كلاعب جديد.\n\nالاسم: لؤي\nالعمر: 20\nالمستوى: 1",
+      "[⚡] الهدف: بلوغ اللياقة البدنية اللازمة.\n\nالنظام مزود بذكاء اصطناعي ينمو معك.\nكلما ارتفع مستواك → زادت الصعوبة.",
+      "[🎁] النظام يحتوي على هدايا ومكافآت.\nابذل جهدك ولا تخن نفسك.",
+      "[⚔️] عند الوصول إلى المستوى 50 سيبدأ النظام العمل بجدية.",
+      "[⚔️]ينتظرك في المستوى 200 الهدف النهائي",
+      "[⚔️]هل ستعثر على القوة الحقيقية؟",
+      "[🔥] حظ موفق، أريوس-ساما."
+    ];
+
+    let index = 0;
+    let charIndex = 0;
+    let speed = 40;
+    let deleting = false;
+
+    function typeEffect() {
+      if (index >= messages.length) {
+        setTimeout(() => { sysBox.style.display = "none"; }, 1000);
+        return;
+      }
+
+      sysBox.classList.add("show");
+
+      if (!deleting) {
+        sysBox.textContent = messages[index].substring(0, charIndex);
+        if (charIndex < messages[index].length) {
+          charIndex++;
+          setTimeout(typeEffect, speed);
+        } else {
+          deleting = true;
+          setTimeout(typeEffect, 2000);
+        }
+      } else {
+        sysBox.textContent = messages[index].substring(0, charIndex);
+        if (charIndex > 0) {
+          charIndex--;
+          setTimeout(typeEffect, speed / 2);
+        } else {
+          deleting = false;
+          index++;
+          setTimeout(typeEffect, 600);
+        }
+      }
+    }
+
+    setTimeout(typeEffect, 1000);
+  });
+  </script>
+</body>
+</html>
